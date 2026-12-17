@@ -16,11 +16,16 @@ function isValidCalendarDate(dateStr) {
 }
 
 function isPositiveInteger(value) {
-  if (typeof value === 'boolean' || value === null || value === undefined || value === '') {
-    return false;
+  if (typeof value === 'number') {
+    return Number.isSafeInteger(value) && value > 0;
   }
-  const num = Number(value);
-  return Number.isInteger(num) && num > 0;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!/^\d+$/.test(trimmed)) return false;
+    const num = Number(trimmed);
+    return Number.isSafeInteger(num) && num > 0;
+  }
+  return false;
 }
 
 function sendValidationError(res, details) {

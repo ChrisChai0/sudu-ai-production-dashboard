@@ -162,6 +162,19 @@ describe('Production Order Dashboard API', () => {
         expect.stringContaining('dueDate must be a valid calendar date'),
       ])
     );
+
+    for (const badQty of [['10'], true, '1e2', 1e20]) {
+      const badQtyRes = await request(app)
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          productName: 'Steel Flange',
+          quantity: badQty,
+          dueDate: '2027-01-20',
+        });
+      expect(badQtyRes.status).toBe(400);
+      expect(badQtyRes.body.error).toBe('Validation Error');
+    }
   });
 
   test('PATCH /api/orders/:id updates status (200), cycles if omitted, rejects invalid status (400), and returns 404 for unknown ID', async () => {

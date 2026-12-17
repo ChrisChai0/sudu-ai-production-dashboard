@@ -5,6 +5,10 @@ if (process.env.NODE_ENV !== 'test') {
   dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 }
 
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable must be set when NODE_ENV=production');
+}
+
 const ORDER_STATUSES = Object.freeze(['Pending', 'In Progress', 'Completed']);
 
 const STATUS_TRANSITIONS = Object.freeze({

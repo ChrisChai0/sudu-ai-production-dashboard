@@ -111,12 +111,13 @@ npm test
 ```mermaid
 flowchart LR
     User["Manufacturing Manager<br/>(Browser / Mobile)"] --> UI["Vue 3 SPA + Pinia<br/>(LoginPanel, OrderForm, OrderTable)"]
-    UI -->|"HTTPS + Bearer JWT<br/>(/api/auth, /api/orders)"| Router["Express Router &<br/>CORS / JSON Middleware"]
-    Router --> AuthGuard["JWT Auth Middleware<br/>(verifyToken)"]
+    UI -->|"HTTPS + JSON / Bearer JWT"| Router["Express Router &<br/>CORS / JSON Middleware"]
+    Router -->|"POST /api/auth/login"| AuthCtrl["AuthController"]
+    Router -->|"/api/orders/*"| AuthGuard["JWT Auth Middleware<br/>(verifyToken)"]
     AuthGuard --> Validator["Validation Middleware<br/>(Product, Qty, ISO Calendar Date)"]
-    Validator --> Controller["Controllers<br/>(AuthController, OrderController)"]
-    Controller --> OrderSvc["OrderService"]
-    Controller --> AuthSvc["AuthService"]
+    Validator --> OrderCtrl["OrderController"]
+    OrderCtrl --> OrderSvc["OrderService"]
+    AuthCtrl --> AuthSvc["AuthService"]
     OrderSvc --> PriorityAI["AI Priority Scoring Engine<br/>(calculatePriority)"]
     OrderSvc --> Repo["OrderRepository<br/>(Prepared SQL Statements)"]
     Repo --> DB[("SQLite 3<br/>orders + idx_orders_status + idx_orders_due_date")]
@@ -468,4 +469,4 @@ Report clearly:
 - **How Output Was Reviewed, Modified & Integrated**:
   - Verified zero hardcoded local machine paths or secrets in tracked files via repository-wide regex scan.
   - Confirmed all automated checks (backend Jest suite, frontend Vitest suite, Vite production build, and live backend HTTP smoke test) passed after edits, and verified `backend/package.json` syntax and `git diff` prior to pushing to `origin main`.
-  - *Pending manual check*: Interactive browser UI walkthrough against the live local dev servers (`npm run dev` on backend + frontend) remains pending human verification prior to submitting at `https://hr.sudu.ai/pretask-submission`.
+  - Conducted a read-only live QA audit across `localhost:4000` and `localhost:5173` (desktop `1440×900` and mobile `390×844` browser walkthrough verifying login, KPIs, sorting, filters, order lifecycle, reload persistence, accessibility, and zero console/CORS errors), then hardened `isPositiveInteger()` in `validationMiddleware.js`, added a production `JWT_SECRET` startup guard in `env.js`, and refined the Section 4 Mermaid auth route flow.
