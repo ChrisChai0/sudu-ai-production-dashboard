@@ -116,23 +116,24 @@ watch(
   (loggedIn) => {
     if (loggedIn) {
       orderStore.fetchOrders();
+    } else {
+      orderStore.resetOrders();
     }
   }
 );
 
 function handleAuthenticated() {
   orderStore.clearMessages();
-  orderStore.fetchOrders();
 }
 
 function handleLogout() {
-  orderStore.clearMessages();
+  orderStore.resetOrders();
   authStore.logout();
 }
 
 async function handleCreateOrder({ payload, onSuccess, onError }) {
   try {
-    await orderStore.createOrder(payload);
+    await orderStore.createOrder(payload, { silentError: true });
     onSuccess();
   } catch (err) {
     onError(err.message || 'Could not create order.');

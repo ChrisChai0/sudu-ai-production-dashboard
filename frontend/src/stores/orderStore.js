@@ -29,7 +29,9 @@ export const useOrderStore = defineStore('orders', () => {
       inProgress: list.filter((o) => o.status === 'In Progress').length,
       completed: list.filter((o) => o.status === 'Completed').length,
       highPriority: list.filter(
-        (o) => o.priorityLevel === 'Critical' || o.priorityLevel === 'High'
+        (o) =>
+          o.status !== 'Completed' &&
+          (o.priorityLevel === 'Critical' || o.priorityLevel === 'High')
       ).length,
     };
   });
@@ -44,6 +46,13 @@ export const useOrderStore = defineStore('orders', () => {
       if (sortBy.value === 'dueDate') {
         const dateCmp = a.due_date.localeCompare(b.due_date);
         return dateCmp !== 0 ? dateCmp : b.priorityScore - a.priorityScore;
+      }
+      if (statusFilter.value === 'All') {
+        const aCompleted = a.status === 'Completed' ? 1 : 0;
+        const bCompleted = b.status === 'Completed' ? 1 : 0;
+        if (aCompleted !== bCompleted) {
+          return aCompleted - bCompleted;
+        }
       }
       const scoreCmp = b.priorityScore - a.priorityScore;
       return scoreCmp !== 0 ? scoreCmp : a.due_date.localeCompare(b.due_date);
@@ -61,6 +70,13 @@ export const useOrderStore = defineStore('orders', () => {
   function clearMessages() {
     error.value = '';
     successMessage.value = '';
+  }
+
+  function resetOrders() {
+    orders.value = [];
+    meta.value = { total: 0, page: 1, limit: limit.value };
+    updatingIds.value = {};
+    clearMessages();
   }
 
   async function fetchOrders() {
@@ -85,7 +101,7 @@ export const useOrderStore = defineStore('orders', () => {
     }
   }
 
-  async function createOrder(payload) {
+  async function createOrder(payload, { silentError = false } = {}) {
     submitting.value = true;
     error.value = '';
     successMessage.value = '';
@@ -101,7 +117,9 @@ export const useOrderStore = defineStore('orders', () => {
       successMessage.value = `Order ${created.order_code} (${created.product_name}) created with ${created.priorityLevel} AI priority.`;
       return created;
     } catch (err) {
-      error.value = err.message || 'Failed to create production order.';
+      if (!silentError) {
+        error.value = err.message || 'Failed to create production order.';
+      }
       throw err;
     } finally {
       submitting.value = false;
@@ -132,9 +150,10 @@ export const useOrderStore = defineStore('orders', () => {
       successMessage.value = `Order ${updated.order_code} moved to "${updated.status}".`;
       return updated;
     } catch (err) {
-      if (targetIndex !== -1) {
-        orders.value[targetIndex] = {
-          ...orders.value[targetIndex],
+      const rollbackIndex = orders.value.findIndex((item) => item.id === order.id);
+      if (rollbackIndex !== -1) {
+        orders.value[rollbackIndex] = {
+          ...orders.value[rollbackIndex],
           status: previousStatus,
         };
       }
@@ -164,6 +183,7 @@ export const useOrderStore = defineStore('orders', () => {
     setStatusFilter,
     setSortBy,
     clearMessages,
+    resetOrders,
     fetchOrders,
     createOrder,
     advanceOrderStatus,

@@ -16,15 +16,19 @@ function errorHandler(err, req, res, next) {
     });
   }
 
-  const statusCode = err.statusCode || 500;
+  const statusCode = err.statusCode || err.status || 500;
   const errorLabel =
     statusCode === 404
       ? err.message || 'Not Found'
       : statusCode === 401
         ? 'Unauthorized'
-        : statusCode === 400
-          ? 'Bad Request'
-          : 'Internal Server Error';
+        : statusCode === 413
+          ? 'Payload Too Large'
+          : statusCode === 400
+            ? 'Bad Request'
+            : statusCode < 500
+              ? err.message || 'Bad Request'
+              : 'Internal Server Error';
 
   const message =
     statusCode >= 500 && config.isProduction
